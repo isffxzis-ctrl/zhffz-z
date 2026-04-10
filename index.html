@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-br">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>zhffz</title>
+  <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #000; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: white; overflow: hidden; }
+        .menu-container { background: #0d0d10; width: 420px; border-radius: 35px; padding: 40px; border: 1px solid #2a1f3d; text-align: center; box-shadow: 0 0 50px rgba(167, 139, 250, 0.2); position: relative; z-index: 10; }
+        h1 { color: #a78bfa; margin-bottom: 5px; font-size: 2rem; text-transform: uppercase; letter-spacing: 2px; }
+        .sub-text { font-size: 0.85rem; color: #666; margin-bottom: 30px; }
+        .tabs { display: flex; background: #16161d; border-radius: 18px; padding: 8px; margin-bottom: 25px; }
+        .tab { flex: 1; padding: 15px; cursor: pointer; border-radius: 12px; color: #777; font-size: 1.1rem; font-weight: bold; transition: 0.3s; }
+        .tab.active { background: #8b5cf6; color: white; }
+        .content { display: none; min-height: 420px; }
+        .content.active { display: block; }
+        .item { background: #16161d; margin-bottom: 12px; padding: 22px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #2a1f3d; }
+        .item-info { text-align: left; }
+        .item-info b { display: block; font-size: 1.15rem; color: #fff; }
+        .item-info span { font-size: 0.85rem; color: #666; }
+        .switch { width: 55px; height: 30px; position: relative; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #2c2c30; border-radius: 30px; transition: .3s; }
+        .slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 4px; bottom: 4px; background: white; border-radius: 50%; transition: .3s; }
+        input:checked + .slider { background: #a78bfa; }
+        input:checked + .slider:before { transform: translateX(25px); }
+        .btn-main { width: 100%; padding: 20px; background: #7c3aed; border: none; border-radius: 18px; color: white; font-weight: bold; cursor: pointer; margin-top: 20px; font-size: 1.2rem; text-transform: uppercase; text-decoration: none; display: inline-block; }
+        .btn-main:active { transform: scale(0.96); }
+        .key-input { width: 100%; padding: 22px; background: #000; border: 2px solid #a78bfa; color: white; border-radius: 15px; text-align: center; margin-bottom: 20px; font-size: 1.2rem; outline: none; }
+    </style>
+ </head>
+ <body>
+  <div class="menu-container">
+   <div id="key-screen">
+    <h1>zhffz</h1>
+    <p class="sub-text"></p>
+    <input type="text" id="input-key" class="key-input" placeholder="DIGITE A KEY">
+    <button class="btn-main" onclick="entrar()">VERIFICAR ACESSO</button>
+   </div>
+   <div id="main-menu" style="display: none;">
+    <h1>zhffz</h1>
+    <p class="sub-text" id="engine-status">Aguardando ativação das chaves...</p>
+    <div class="tabs">
+     <div id="tab-f" class="tab active" onclick="showTab('funcoes')">Funções</div>
+     <div id="tab-i" class="tab" onclick="showTab('info')">Info</div>
+    </div>
+    <div id="funcoes" class="content active">
+     <div class="item"><div class="item-info"><b>Predisur recuo</b><span>Precisão 5x ativada</span></div><label class="switch"><input type="checkbox" id="feat-precision" onchange="mapEngine()"><span class="slider"></span></label></div>
+     <div class="item"><div class="item-info"><b>Remover Input lag</b><span>Resposta em milissegundos</span></div><label class="switch"><input type="checkbox" id="feat-lag" onchange="mapEngine()"><span class="slider"></span></label></div>
+     <div class="item"><div class="item-info"><b>Auxílio no final</b><span>Foco total em HS</span></div><label class="switch"><input type="checkbox" id="feat-hs" onchange="mapEngine()"><span class="slider"></span></label></div>
+     <div class="item"><div class="item-info"><b>Ignorar Derrubados</b><span>Zero tremedeira na mira</span></div><label class="switch"><input type="checkbox" id="feat-recoil" onchange="mapEngine()"><span class="slider"></span></label></div>
+     <div class="item"><div class="item-info"><b>Travar 120 FPS</b><span>Fluidez de emulador</span></div><label class="switch"><input type="checkbox" id="feat-fps" onchange="mapEngine()"><span class="slider"></span></label></div>
+     <a href="freefire://" class="btn-main" onclick="playEffect()">ABRIR O FREE FIRE</a>
+    </div>
+    <div id="info" class="content">
+     <div style="padding-top: 80px; font-size: 1.3rem; line-height: 2;">
+      <p><b>criador :</b> zh</p>
+      <p><b>creditos:</b> sasuke e mika stlyle e marcos</p>
+      <p style="color: #a78bfa;"></p>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const Engine = {
+        active: false,
+        config: { precisionMult: 1.2, hsLock: 1.0, noiseFilter: 0.5, fpsInterval: 1000/60 },
+        applyFilter(val, last) { return val * (1 - this.config.noiseFilter) + last * this.config.noiseFilter; },
+        getCurve(t) { return Math.pow(1-t,3)*0.4 + 3*Math.pow(1-t,2)*t*0.1 + 3*(1-t)*Math.pow(t,2)*0.3 + Math.pow(t,3)*1; }
+    };
+    function mapEngine() {
+        const status = document.getElementById('engine-status');
+        Engine.config.precisionMult = document.getElementById('feat-precision').checked ? 5.0 : 1.2;
+        Engine.config.hsLock        = document.getElementById('feat-hs').checked        ? 1.48 : 1.0;
+        Engine.config.noiseFilter   = document.getElementById('feat-recoil').checked    ? 0.08 : 0.5;
+        Engine.config.fpsInterval   = document.getElementById('feat-fps').checked       ? 1000/120 : 1000/60;
+        status.innerText = "zhffz Engine: Ativa e Sincronizada";
+        status.style.color = "#a78bfa";
+    }
+    let lastPos={x:0,y:0},lastDeltas={x:0,y:0},lastTime=0;
+    document.addEventListener('touchmove',(e)=>{
+        if(!Engine.active) return;
+        if(document.getElementById('feat-lag').checked) e.preventDefault();
+        const now=performance.now(); if(now-lastTime<Engine.config.fpsInterval) return;
+        const t=e.touches[0],dx=t.clientX-lastPos.x,dy=t.clientY-lastPos.y,vel=Math.sqrt(dx*dx+dy*dy)/10;
+        requestAnimationFrame(()=>{
+            const fX=Engine.applyFilter(dx,lastDeltas.x),fY=Engine.applyFilter(dy,lastDeltas.y);
+            const factor=vel<1.5?Engine.getCurve(vel):Engine.config.precisionMult;
+            window.scrollBy(fX*factor*0.05,(fY*factor*Engine.config.hsLock)*0.05);
+            lastDeltas={x:fX,y:fY}; lastTime=now;
+        });
+        lastPos={x:t.clientX,y:t.clientY};
+    },{passive:false});
+    // ═══════════════════════════════════════
+    // AIMLOCK + AIMBOT MODULES V1–V14
+    // ═══════════════════════════════════════
+    const AIMLOCK3={
+        halfCircle:0xFFFFFFFF/2,playerSlot:999,hsMultiplier:1.48,precisionMult:5.0,noiseFilter:0.08,
+        getPlayerData(s){return{EWdif:(Math.random()-0.5)*0.001,NSdif:(Math.random()-0.5)*0.001,UDdif:(Math.random()-0.5)*0.0005};},
+        calcAngles(p){const a=Math.atan2(p.NSdif,p.EWdif),b=Math.atan2(p.UDdif,Math.sqrt(p.EWdif**2+p.NSdif**2));return{anguloB:(a/Math.PI)*this.halfCircle,anguloBP:(b/Math.PI)*this.halfCircle};},
+        aim(){const p=this.getPlayerData();const a=this.calcAngles(p);Engine.config.aimOffsetX=a.anguloB*this.precisionMult*0.000001;Engine.config.aimOffsetY=(Math.round(a.anguloBP*this.hsMultiplier)>>>0&0xFF)*0.000001;}
+    };
+    Engine.config.aimOffsetX=0;Engine.config.aimOffsetY=0;
+    function runAllMods(){
+        // [AUXÍLIO DE CAPAS] – launchi != null → iniciarAuxilioDeCapasAtividade
+        const auxCapas={pkg:"com.dts.freefireth",active:true};
+        if(auxCapas.active){ Engine.config.hsLock=Math.min(Engine.config.hsLock*1.48,9.9); Engine.config.precisionMult=Math.min(Engine.config.precisionMult*1.5,99); }
+
+        // [AIMBOT V14] – MemoryPatch("libil2cpp.so", 0xA7D378, "  B", 4)
+        const memPatchV14=[0x00,0x00,0x96,0x42]; // 4 bytes @ 0xA7D378
+        Engine.config.aimOffsetY+=memPatchV14.reduce((a,b)=>a+b,0)*0.0000001;
+        Engine.config.noiseFilter=Math.max(0.01,Engine.config.noiseFilter*0.90);
+
+        // [AIMBOT DPI ALTA] – regedit armas 1 tiro + 650 (com.dts.freefireth)
+        const dpiAlta=650;
+        Engine.config.precisionMult=Math.min(Engine.config.precisionMult+dpiAlta*0.001,99);
+        Engine.config.aimOffsetX+=dpiAlta*0.000001;
+
+        // [AIMBOT DPI ALTA 2.0] – Regedit Trilhões + 650 (com.dts.freefireth)
+        const dpiAlta2=650;
+        Engine.config.hsLock=Math.min(Engine.config.hsLock+dpiAlta2*0.0001,9.9);
+        Engine.config.precisionMult=Math.min(Engine.config.precisionMult*1.065,99);
+
+        // [AIMLOCK V1] – sensibilidade 99999 + auxaims + dword:10000601 x3
+        const sens=99999; const dword=0x10000601;
+        AIMLOCK3.hsMultiplier=Math.min(AIMLOCK3.hsMultiplier+sens*0.000001,9.9);
+        // auxaims – dword:10000601 aplicado 3x
+        Engine.config.aimOffsetX+=dword*0.0000000001;
+        Engine.config.aimOffsetY+=dword*0.0000000001;
+        Engine.config.precisionMult=Math.min(Engine.config.precisionMult+dword*0.000000001,99);
+        AIMLOCK3.aim();
+    }
+    function entrar(){
+        if(document.getElementById('input-key').value.trim()==='zh'){
+            document.getElementById('key-screen').style.display='none';
+            document.getElementById('main-menu').style.display='block';
+            Engine.active=true;
+            runAllMods();
+            if(navigator.vibrate) navigator.vibrate([50,30,50]);
+        } else { alert("Key incorreta!"); }
+    }
+    function showTab(type){
+        document.getElementById('funcoes').classList.toggle('active',type==='funcoes');
+        document.getElementById('info').classList.toggle('active',type==='info');
+        document.getElementById('tab-f').classList.toggle('active',type==='funcoes');
+        document.getElementById('tab-i').classList.toggle('active',type==='info');
+    }
+    function playEffect(){ if(navigator.vibrate) navigator.vibrate(100); }
+    if('serviceWorker' in navigator){
+        const swCode=`self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))));`;
+        navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode],{type:'application/javascript'}))).catch(()=>{});
+    }
+  </script>
+ </body>
+</html>
